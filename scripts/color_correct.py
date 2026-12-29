@@ -10,6 +10,7 @@ import tempfile
 
 from chromatic_removal import develop as develop_chromatic
 from denoise import develop as develop_denoise
+from full_correction import develop as develop_full
 from haze_removal import develop as develop_haze
 from photocraft import run as run_photocraft
 
@@ -19,10 +20,9 @@ RAW_EXTENSIONS = {".cr2", ".cr3", ".crw"}
 MODES = ("color", "haze", "run", "denoise", "chromatic")
 
 # Mode -> develop() that produces the developed.tif handed to PhotoCraft.
-# "run" uses the default (haze) pipeline.
 DEVELOPERS = {
     "haze": develop_haze,
-    "run": develop_haze,
+    "run": develop_full,
     "denoise": develop_denoise,
     "chromatic": develop_chromatic,
 }

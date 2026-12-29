@@ -1,47 +1,21 @@
 """RawTherapee configuration profiles used by the kkn pipeline."""
 
-HAZE_PROFILE = """[Version]
-Version=352
+_VERSION = "[Version]\nVersion=352\n"
+_WHITE_BALANCE = "[White Balance]\nEnabled=true\nSetting=Camera\n"
+_EXPOSURE = "[Exposure]\nAuto=true\nHistogramMatching=false\n"
+_DEHAZE = "[Dehaze]\nEnabled=true\nStrength=50\nDepth=25\nSaturation=50\n"
+_DENOISE = (
+    "[Directional Pyramid Denoising]\n"
+    "Enabled=true\nLuma=40\nChroma=50\nCMethod=MAN\nC2Method=MANU\n"
+)
+_CHROMATIC = "[RAW]\nCA=true\nCAAutoIterations=5\nCAAvoidColourshift=true\n"
 
-[Exposure]
-Auto=true
-HistogramMatching=false
 
-[White Balance]
-Enabled=true
-Setting=Camera
+def _profile(*sections):
+    return "\n".join(sections)
 
-[Dehaze]
-Enabled=true
-Strength=50
-Depth=25
-Saturation=50
-"""
 
-DENOISE_PROFILE = """[Version]
-Version=352
-
-[White Balance]
-Enabled=true
-Setting=Camera
-
-[Directional Pyramid Denoising]
-Enabled=true
-Luma=40
-Chroma=50
-CMethod=MAN
-C2Method=MANU
-"""
-
-CHROMATIC_PROFILE = """[Version]
-Version=352
-
-[White Balance]
-Enabled=true
-Setting=Camera
-
-[RAW]
-CA=true
-CAAutoIterations=5
-CAAvoidColourshift=true
-"""
+HAZE_PROFILE = _profile(_VERSION, _EXPOSURE, _WHITE_BALANCE, _DEHAZE)
+DENOISE_PROFILE = _profile(_VERSION, _WHITE_BALANCE, _DENOISE)
+CHROMATIC_PROFILE = _profile(_VERSION, _WHITE_BALANCE, _CHROMATIC)
+FULL_PROFILE = _profile(_VERSION, _EXPOSURE, _WHITE_BALANCE, _CHROMATIC, _DENOISE, _DEHAZE)
