@@ -1,70 +1,48 @@
 #!/usr/bin/env python3
-"""Reduce a bright veil on JPG or PNG photos with a graduated contrast correction."""
+"""RawTherapee haze removal with camera white balance."""
 
-import argparse
 import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
-import tempfile
 
-from color_correct import IMAGE_EXTENSIONS
+INSTALL_DIR = Path.home() / ".local/share/kkn/rawtherapee"
+PROFILE = """[Version]
+Version=352
+
+[Exposure]
+Auto=true
+HistogramMatching=false
+
+[White Balance]
+Enabled=true
+Setting=Camera
+
+[Dehaze]
+Enabled=true
+Strength=50
+Depth=25
+Saturation=50
+"""
 
 
-OUTPUT_DIR = Path(__file__).resolve().parent.parent / "Edited"
-CONTRAST_CURVE = "0/0 0.10/0.045 0.25/0.17 0.45/0.40 0.70/0.69 1/1"
-
-
-def remove_haze(ffmpeg, source, output):
-    # Blend more of the corrected image toward the bottom, where the veil is strongest.
-    weight = "0.18+0.72*clip((Y/H-0.45)/0.45,0,1)"
-    filters = (
-        "[0:v]format=gbrp16le,split[original][base];"
-        f"[base]curves=master='{CONTRAST_CURVE}'[corrected];"
-        f"[original][corrected]blend=all_expr='A+(B-A)*({weight})'"
+def develop(source, output, workdir):
+    local_binary = INSTALL_DIR / "usr/bin/rawtherapee-cli-kkn"
+    executable = str(local_binary) if local_binary.is_file() else shutil.which("rawtherapee-cli")
+    if not executable:
+        raise RuntimeError("RawTherapee belum tersedia. Jalankan python3 scripts/install.py")
+    profile = workdir / "haze.pp3"
+    profile.write_text(PROFILE)
+    env = os.environ.copy()
+    env["OMP_NUM_THREADS"] = env.get("OMP_NUM_THREADS", "4")
+    cwd = None
+    if executable == str(local_binary):
+        cwd = INSTALL_DIR
+        libdir = INSTALL_DIR / "usr/lib/x86_64-linux-gnu"
+        env["LD_LIBRARY_PATH"] = str(libdir) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
+    subprocess.run(
+        [executable, "-p", str(profile), "-t", "-b16", "-o", str(output), "-c", str(source)],
+        check=True, cwd=cwd, env=env,
     )
-    with tempfile.TemporaryDirectory(prefix=".haze-removal-", dir=output.parent) as directory:
-        result = Path(directory) / "dehazed.jpg"
-        subprocess.run(
-            [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(source),
-             "-filter_complex_threads", "1", "-filter_complex", filters, "-frames:v", "1",
-             "-q:v", "2", "-pix_fmt", "yuvj444p", "-f", "image2", "-update", "1", str(result)],
-            check=True,
-        )
-        os.link(result, output)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", nargs="+", help="JPG or PNG paths separated by commas")
-    args = parser.parse_args()
-    paths = [part.strip() for part in " ".join(args.image).split(",")]
-    if any(not path for path in paths):
-        parser.error("provide an image path between commas")
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        parser.error("FFmpeg is required and must be available in PATH")
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    failed = False
-    for path in paths:
-        source = Path(path).expanduser().absolute()
-        output = OUTPUT_DIR / f"{source.stem}_Dehazed.jpg"
-        try:
-            if not source.is_file():
-                raise ValueError("input file does not exist")
-            if source.suffix.lower() not in IMAGE_EXTENSIONS:
-                raise ValueError("expected a JPG or PNG file")
-            if output.exists() or output.is_symlink():
-                raise FileExistsError(f"output already exists: {output}")
-            remove_haze(ffmpeg, source, output)
-            print(output, flush=True)
-        except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            print(f"{source}: {error}", file=sys.stderr, flush=True)
-            failed = True
-    return int(failed)
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+    if not output.is_file():
+        raise RuntimeError("RawTherapee tidak menghasilkan gambar")
