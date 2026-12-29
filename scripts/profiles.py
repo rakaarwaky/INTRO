@@ -27,8 +27,8 @@ Setting=Camera
 
 [Directional Pyramid Denoising]
 Enabled=true
-Luma=20
-Chroma=25
+Luma=40
+Chroma=50
 CMethod=MAN
 C2Method=MANU
 """
@@ -42,6 +42,6 @@ Setting=Camera
 
 [RAW]
 CA=true
-CAAutoIterations=2
+CAAutoIterations=5
 CAAvoidColourshift=true
 """
