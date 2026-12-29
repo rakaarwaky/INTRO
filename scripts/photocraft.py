@@ -5,7 +5,7 @@ import subprocess
 
 
 def find_photocraft():
-    """Palauttaa PhotoCraft-komentorivun polku."""
+    """Return the PhotoCraft CLI path."""
     binary = shutil.which("photocraft-cli")
     if not binary:
         raise RuntimeError("photocraft-cli belum tersedia di PATH")
@@ -13,7 +13,7 @@ def find_photocraft():
 
 
 def run(image, result, auto_contrast=False):
-    """Aja photocraft-cli:run image -> result.jpg."""
+    """Run photocraft-cli on image and write the result to result.jpg."""
     command = [find_photocraft(), "run", str(image)]
     if auto_contrast:
         command += ["--cmd", "image.autoContrast"]

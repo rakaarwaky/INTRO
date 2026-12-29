@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from haze_removal import INSTALL_DIR
+from rawtherapee import INSTALL_DIR
 
 
 def install_rawtherapee():
