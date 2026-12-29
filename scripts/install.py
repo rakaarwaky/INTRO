@@ -8,11 +8,11 @@ import subprocess
 import sys
 import tempfile
 
-from rawtherapee import INSTALL_DIR
+from rawtherapee import INSTALL_DIR, is_installed
 
 
 def install_rawtherapee():
-    if shutil.which("rawtherapee-cli") or (INSTALL_DIR / "usr/bin/rawtherapee-cli-kkn").is_file():
+    if is_installed():
         return
     if not shutil.which("apt-get") or not shutil.which("dpkg-deb"):
         raise RuntimeError("Pasang rawtherapee-cli terlebih dahulu")

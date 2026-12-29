@@ -9,6 +9,11 @@ INSTALL_DIR = Path.home() / ".local/share/kkn/rawtherapee"
 LOCAL_BINARY = INSTALL_DIR / "usr/bin/rawtherapee-cli-kkn"
 
 
+def is_installed():
+    """Return True if a RawTherapee executable is available."""
+    return LOCAL_BINARY.is_file() or shutil.which("rawtherapee-cli") is not None
+
+
 def find_executable():
     """Return the RawTherapee executable and its working directory."""
     if LOCAL_BINARY.is_file():
