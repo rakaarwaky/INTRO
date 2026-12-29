@@ -52,8 +52,6 @@ def install_rawtherapee():
 
 
 def main():
-    if not shutil.which("photocraft-cli"):
-        raise RuntimeError("Pasang photocraft-cli terlebih dahulu dan pastikan tersedia di PATH")
     script = Path(__file__).resolve().with_name("color_correct.py")
     command = Path.home() / ".local/bin/kkn"
     if command.is_symlink() and command.resolve() != script:

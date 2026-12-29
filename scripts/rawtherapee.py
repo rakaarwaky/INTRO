@@ -38,7 +38,7 @@ def run_pipeline(source, output, workdir, settings):
     if cwd is not None:
         libdir = cwd / "usr/lib/x86_64-linux-gnu"
         env["LD_LIBRARY_PATH"] = str(libdir) + os.pathsep + env.get("LD_LIBRARY_PATH", "")
-    command = [executable, "-p", str(profile), "-t", "-b16", "-o", str(output), "-c", str(source)]
+    command = [executable, "-p", str(profile), "-o", str(output), "-j95", "-c", str(source)]
     subprocess.run(command, check=True, cwd=cwd, env=env)
     if not output.is_file():
         raise RuntimeError("RawTherapee tidak menghasilkan gambar")

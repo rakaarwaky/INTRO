@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Koreksi foto menggunakan PhotoCraft dan RawTherapee."""
+"""Koreksi foto ke folder Edited menggunakan RawTherapee."""
 
 import argparse
 import os
@@ -9,18 +9,19 @@ import sys
 import tempfile
 
 from chromatic_removal import develop as develop_chromatic
+from color_correction import develop as develop_color
 from denoise import develop as develop_denoise
 from full_correction import develop as develop_full
 from haze_removal import develop as develop_haze
-from photocraft import run as run_photocraft
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "Edited"
 EXTENSIONS = {".cr2", ".cr3", ".crw", ".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 RAW_EXTENSIONS = {".cr2", ".cr3", ".crw"}
 MODES = ("color", "haze", "run", "denoise", "chromatic")
 
-# Mode -> develop() that produces the developed.tif handed to PhotoCraft.
+# Mode -> RawTherapee pipeline that writes the final JPEG.
 DEVELOPERS = {
+    "color": develop_color,
     "haze": develop_haze,
     "run": develop_full,
     "denoise": develop_denoise,
@@ -31,13 +32,8 @@ DEVELOPERS = {
 def process(source, output, mode):
     with tempfile.TemporaryDirectory(prefix=".kkn-", dir=output.parent) as temp:
         workdir = Path(temp)
-        image = source
-        developer = DEVELOPERS.get(mode)
-        if developer is not None:
-            image = workdir / "developed.tif"
-            developer(source, image, workdir)
         result = workdir / "result.jpg"
-        run_photocraft(image, result, auto_contrast=mode in ("color", "run"))
+        DEVELOPERS[mode](source, result, workdir)
         os.link(result, output)
 
 
