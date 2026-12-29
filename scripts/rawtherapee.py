@@ -9,11 +9,6 @@ INSTALL_DIR = Path.home() / ".local/share/kkn/rawtherapee"
 LOCAL_BINARY = INSTALL_DIR / "usr/bin/rawtherapee-cli-kkn"
 
 
-def is_installed():
-    """Return True if a RawTherapee executable is available."""
-    return LOCAL_BINARY.is_file() or shutil.which("rawtherapee-cli") is not None
-
-
 def find_executable():
     """Return the RawTherapee executable and its working directory."""
     if LOCAL_BINARY.is_file():
@@ -22,6 +17,15 @@ def find_executable():
     if executable is None:
         raise RuntimeError("RawTherapee belum tersedia. Jalankan python3 scripts/install.py")
     return executable, None
+
+
+def is_installed():
+    """Return True if a RawTherapee executable is available."""
+    try:
+        find_executable()
+    except RuntimeError:
+        return False
+    return True
 
 
 def run_pipeline(source, output, workdir, settings):
