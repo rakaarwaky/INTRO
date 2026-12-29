@@ -1,16 +1,9 @@
-"""RawTherapee settings for medium luminance and chroma denoising."""
+"""RawTherapee medium luminance and chroma denoising."""
 
-PROFILE = """[Version]
-Version=352
+from profiles import DENOISE_PROFILE
+from rawtherapee import run_pipeline
 
-[White Balance]
-Enabled=true
-Setting=Camera
 
-[Directional Pyramid Denoising]
-Enabled=true
-Luma=20
-Chroma=25
-CMethod=MAN
-C2Method=MANU
-"""
+def develop(source, output, workdir):
+    """Keitä source -> output rawtherapee-käyttöliittymällä (denoise-profiili)."""
+    run_pipeline(source, output, workdir, DENOISE_PROFILE)

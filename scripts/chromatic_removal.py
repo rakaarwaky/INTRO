@@ -1,14 +1,9 @@
-"""RawTherapee automatic lateral chromatic aberration correction for Bayer RAW."""
+"""RawTherapee lateral chromatic aberration correction for Bayer RAW."""
 
-PROFILE = """[Version]
-Version=352
+from profiles import CHROMATIC_PROFILE
+from rawtherapee import run_pipeline
 
-[White Balance]
-Enabled=true
-Setting=Camera
 
-[RAW]
-CA=true
-CAAutoIterations=2
-CAAvoidColourshift=true
-"""
+def develop(source, output, workdir):
+    """Keitä source -> output rawtherapee-käyttöliittymällä (chromatic-profiili)."""
+    run_pipeline(source, output, workdir, CHROMATIC_PROFILE)
