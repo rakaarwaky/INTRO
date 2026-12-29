@@ -26,13 +26,13 @@ Saturation=50
 """
 
 
-def develop(source, output, workdir):
+def develop(source, output, workdir, settings=PROFILE):
     local_binary = INSTALL_DIR / "usr/bin/rawtherapee-cli-kkn"
     executable = str(local_binary) if local_binary.is_file() else shutil.which("rawtherapee-cli")
     if not executable:
         raise RuntimeError("RawTherapee belum tersedia. Jalankan python3 scripts/install.py")
     profile = workdir / "haze.pp3"
-    profile.write_text(PROFILE)
+    profile.write_text(settings)
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = env.get("OMP_NUM_THREADS", "4")
     cwd = None

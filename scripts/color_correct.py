@@ -10,6 +10,8 @@ import sys
 import tempfile
 
 from haze_removal import develop
+from denoise import PROFILE as DENOISE_PROFILE
+from chromatic_removal import PROFILE as CHROMATIC_PROFILE
 
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "Edited"
 EXTENSIONS = {".cr2", ".cr3", ".crw", ".jpg", ".jpeg", ".png", ".tif", ".tiff"}
@@ -22,9 +24,14 @@ def process(source, output, mode):
     with tempfile.TemporaryDirectory(prefix=".kkn-", dir=output.parent) as temp:
         workdir = Path(temp)
         image = source
-        if mode in ("haze", "run"):
+        if mode in ("haze", "run", "denoise", "chromatic"):
             image = workdir / "developed.tif"
-            develop(source, image, workdir)
+            if mode == "denoise":
+                develop(source, image, workdir, DENOISE_PROFILE)
+            elif mode == "chromatic":
+                develop(source, image, workdir, CHROMATIC_PROFILE)
+            else:
+                develop(source, image, workdir)
 
         result = workdir / "result.jpg"
         command = [photocraft, "run", str(image)]
@@ -37,7 +44,8 @@ def process(source, output, mode):
 
 def main():
     parser = argparse.ArgumentParser(prog="kkn", description="Koreksi foto ke folder Edited")
-    parser.add_argument("mode", choices=("color", "haze", "run"), help="color, haze, atau pipeline lengkap run")
+    parser.add_argument("mode", choices=("color", "haze", "run", "denoise", "chromatic"),
+                        help="pilih color, haze, run, denoise, atau chromatic")
     parser.add_argument("images", nargs="+", help="path foto, pisahkan beberapa foto dengan koma")
     args = parser.parse_args()
     paths = [part.strip() for part in " ".join(args.images).split(",")]
@@ -54,6 +62,8 @@ def main():
                 raise ValueError("file tidak ditemukan")
             if source.suffix.lower() not in EXTENSIONS:
                 raise ValueError("format gambar tidak didukung")
+            if args.mode == "chromatic" and source.suffix.lower() not in {".cr2", ".cr3", ".crw"}:
+                raise ValueError("chromatic memerlukan file RAW Canon Bayer")
             if output.exists() or output.is_symlink():
                 raise FileExistsError(f"hasil sudah ada: {output}")
             process(source, output, args.mode)
