@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 
@@ -64,33 +65,42 @@ def correct_image(source, output, raw_decoder, white_balance, crop):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("image", type=Path, help="path to a Canon CR2/CR3/CRW, JPG, or PNG image")
+    parser.add_argument("image", nargs="+", help="image paths separated by commas")
     parser.add_argument("-o", "--output", type=Path, help="output JPG path (default: project Edited/<input>_Corrected.jpg)")
-    parser.add_argument("--dcraw", default="dcraw_emu", help="path to LibRaw's dcraw_emu executable")
+    parser.add_argument("--dcraw", default=str(Path.home() / ".local/share/kkn/usr/bin/dcraw_emu") if (Path.home() / ".local/share/kkn/usr/bin/dcraw_emu").is_file() else "dcraw_emu", help="path to LibRaw's dcraw_emu executable")
     parser.add_argument("--white-balance", choices=("camera", "auto"), default="camera",
                         help="white balance mode for RAW input (default: camera)")
     parser.add_argument("--crop", nargs=2, type=positive_int, metavar=("WIDTH", "HEIGHT"),
                         help="center-crop to the given pixel dimensions")
     args = parser.parse_args()
 
-    source = args.image.expanduser().absolute()
-    if not source.is_file():
-        parser.error(f"input file does not exist: {source}")
-    if source.suffix.lower() not in RAW_EXTENSIONS | IMAGE_EXTENSIONS:
-        parser.error(f"unsupported input extension: {source.suffix}")
+    paths = [part.strip() for part in " ".join(args.image).split(",")]
+    if any(not path for path in paths):
+        parser.error("provide an image path between commas")
+    if args.output and len(paths) > 1:
+        parser.error("--output can only be used with one image")
 
-    output = args.output or Path(__file__).resolve().parent.parent / "Edited" / f"{source.stem}_Corrected.jpg"
-    output = output.expanduser().absolute()
-    if output.suffix.lower() not in {".jpg", ".jpeg"}:
-        parser.error("output must have a .jpg or .jpeg extension")
-    if output.exists() or output.is_symlink():
-        parser.error(f"output already exists: {output}")
-
-    try:
-        correct_image(source, output, args.dcraw, args.white_balance, args.crop)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        parser.exit(1, f"{parser.prog}: {error}\n")
-    print(output)
+    failed = False
+    for path in paths:
+        source = Path(path).expanduser().absolute()
+        output = args.output or Path(__file__).resolve().parent.parent / "Edited" / f"{source.stem}_Corrected.jpg"
+        output = output.expanduser().absolute()
+        try:
+            if not source.is_file():
+                raise ValueError(f"input file does not exist: {source}")
+            if source.suffix.lower() not in RAW_EXTENSIONS | IMAGE_EXTENSIONS:
+                raise ValueError(f"unsupported input extension: {source.suffix}")
+            if output.suffix.lower() not in {".jpg", ".jpeg"}:
+                raise ValueError("output must have a .jpg or .jpeg extension")
+            if output.exists() or output.is_symlink():
+                raise ValueError(f"output already exists: {output}")
+            correct_image(source, output, args.dcraw, args.white_balance, args.crop)
+            print(output, flush=True)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"{source}: {error}", file=sys.stderr, flush=True)
+            failed = True
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
