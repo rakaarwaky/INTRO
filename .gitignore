@@ -3,3 +3,8 @@ Edited/
 Photo/
 Video/
 __pycache__/
+thumbs/
+catalog.lock
+catalog.lock.owner
+catalog.log
+catalog.snap
